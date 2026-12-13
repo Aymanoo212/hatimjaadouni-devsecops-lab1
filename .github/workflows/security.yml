@@ -14,7 +14,9 @@ jobs:
       - name: Scan des secrets
         run: |
           docker run --rm -v "$PWD:/path" \
-            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0='*' \
             zricethezav/gitleaks:v8.21.2 detect --source=/path --verbose
 
   image:
@@ -27,7 +29,7 @@ jobs:
       - name: Construire l'image
         run: docker build -t my-app:${{ github.sha }} .
 
-      # Niveau 1 : vulnérabilités CRITICAL
+      # Niveau 1 : CRITICAL -> bloque le pipeline
       - name: Scanner les vulnérabilités CRITICAL
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -35,8 +37,8 @@ jobs:
             --exit-code 1 --severity CRITICAL \
             my-app:${{ github.sha }}
 
-      # Niveau 2 : vulnérabilités HIGH
-      - name: Avertir sur les vulnérabilités HIGH
+      # Niveau 2 : HIGH -> rapport sans bloquer
+      - name: Scanner les vulnérabilités HIGH
         if: always()
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
